@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tốc độ chuyển động - Vật lý 8 | GV: Trần Phương Đông</title>
+<style>
+  :root {
+    --primary: #4527a0;
+    --primary-dark: #2a1670;
+    --primary-light: #7e57c2;
+    --accent: #ff6f00;
+    --accent-light: #ffa726;
+    --success: #2e7d32;
+    --danger: #c62828;
+    --bg: #f3e5f5;
+    --card: #ffffff;
+    --text: #311b92;
+    --text-light: #546e7a;
+    --shadow: 0 4px 20px rgba(69,39,160,0.12);
+    --shadow-lg: 0 12px 40px rgba(69,39,160,0.18);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    background: linear-gradient(135deg, #2a1670 0%, #4527a0 50%, #7e57c2 100%);
+    color: #fff;
+    padding: 35px 20px 25px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content:'';
+    position:absolute; inset:0;
+    background: radial-gradient(circle at 20% 30%, rgba(255,255,255,0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(255,255,255,0.1) 0%, transparent 50%);
+  }
+  header h1 { font-size: clamp(22px,4vw,36px); margin-bottom:8px; position:relative; letter-spacing:0.5px; }
+  header p { font-size: clamp(13px,2vw,16px); opacity:0.92; position:relative; }
+  header .badge {
+    display:inline-block; background:rgba(255,255,255,0.2);
+    padding:6px 18px; border-radius:20px; font-size:13px;
+    margin-top:12px; position:relative; backdrop-filter:blur(10px);
+  }
+  header .author {
+    display:block; margin-top:10px; font-size:12px;
+    font-style:italic; opacity:0.85; position:relative;
+  }
+
+  /* ===== TABS ===== */
+  .tabs {
+    display:flex; justify-content:center; gap:10px;
+    background:var(--card); padding:15px;
+    box-shadow: var(--shadow); position:sticky; top:0; z-index:100;
+    flex-wrap:wrap;
+  }
+  .tab-btn {
+    padding:12px 24px; border:2px solid transparent;
+    background:var(--bg); border-radius:30px; cursor:pointer;
+    font-size:14px; font-weight:600; color:var(--text);
+    transition:all .3s; display:flex; align-items:center; gap:8px;
+  }
+  .tab-btn:hover { background:#e1d5f5; transform:translateY(-2px); }
+  .tab-btn.active {
+    background:linear-gradient(135deg,var(--primary),var(--primary-light));
+    color:#fff; box-shadow:0 6px 20px rgba(69,39,160,0.35);
+  }
+
+  .tab-content { display:none; padding:30px 20px; max-width:1200px; margin:0 auto; }
+  .tab-content.active { display:block; animation:fadeIn .5s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(15px);} to{opacity:1;transform:translateY(0);} }
+
+  /* ===== SIMULATION ===== */
+  .simulation { display:grid; grid-template-columns:1fr 340px; gap:25px; align-items:start; }
+  @media(max-width:900px){ .simulation{grid-template-columns:1fr;} }
+
+  .canvas-box {
+    background:var(--card); border-radius:20px; padding:20px;
+    box-shadow:var(--shadow-lg); position:relative;
+  }
+  .canvas-box h2 {
+    font-size:18px; color:var(--primary-dark); margin-bottom:15px;
+    display:flex; align-items:center; gap:8px;
+  }
+
+  .scene {
+    position:relative; height:420px;
+    background:linear-gradient(180deg,#ede7f6 0%,#d1c4e9 60%,#b39ddb 100%);
+    border-radius:15px; overflow:hidden;
+  }
+
+  /* ===== ROAD / ĐƯỜNG ===== */
+  .road {
+    position:absolute; bottom:0; left:0; right:0; height:8px;
+    background:linear-gradient(180deg,#4e342e,#2d1b16);
+  }
+
+  /* ===== CAR / XE ===== */
+  .car {
+    position:absolute; bottom:8px;
+    width:80px; height:40px;
+    background:linear-gradient(135deg,#ff6f00,#e65100);
+    border-radius:8px 8px 4px 4px;
+    transition:left .1s linear;
+    display:flex; align-items:center; justify-content:center;
+    font-size:20px; color:#fff; font-weight:bold;
+    box-shadow:0 4px 12px rgba(0,0,0,0.3);
+  }
+  .car::before {
+    content:'🚗';
+    font-size:28px;
+  }
+  .car.blue { background:linear-gradient(135deg,#42a5f5,#1565c0); }
+  .car.blue::before { content:'🚙'; }
+  .car.green { background:linear-gradient(135deg,#66bb6a,#2e7d32); }
+  .car.green::before { content:'🚕'; }
+
+  .car-label {
+    position:absolute; bottom:-22px; left:50%; transform:translateX(-50%);
+    background:rgba(255,255,255,0.95); padding:2px 10px; border-radius:10px;
+    font-size:11px; font-weight:700; color:var(--primary-dark);
+    white-space:nowrap; pointer-events:none;
+  }
+
+  /* ===== DISTANCE MARKER ===== */
+  .marker {
+    position:absolute; bottom:0; width:2px; height:20px;
+    background:#fff;
+  }
+  .marker-label {
+    position:absolute; bottom:22px; left:50%; transform:translateX(-50%);
+    font-size:10px; color:#fff; font-weight:bold;
+    white-space:nowrap;
+  }
+
+  /* ===== CONTROLS ===== */
+  .controls {
+    display:flex; gap:10px; margin-top:18px;
+    flex-wrap:wrap; justify-content:center;
+  }
+  .ctrl-btn {
+    padding:11px 22px; border:none; border-radius:12px;
+    font-size:14px; font-weight:600; cursor:pointer;
+    transition:all .25s; display:flex; align-items:center; gap:6px;
+  }
+  .ctrl-btn.play {
+    background:linear-gradient(135deg,var(--primary),var(--primary-light));
+    color:#fff; box-shadow:0 4px 15px rgba(69,39,160,0.4);
+  }
+  .ctrl-btn.play:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(69,39,160,0.5); }
+  .ctrl-btn.reset { background:#eceff1; color:var(--text); }
+  .ctrl-btn.reset:hover { background:#cfd8dc; }
+  .ctrl-btn:disabled { opacity:0.5; cursor:not-allowed; transform:none !important; }
+
+  /* ===== SIDE PANEL ===== */
+  .side-panel { display:flex; flex-direction:column; gap:18px; }
+  .info-card {
+    background:var(--card); border-radius:16px; padding:20px;
+    box-shadow:var(--shadow); border-left:5px solid var(--primary);
+  }
+  .info-card.orange { border-left-color:var(--accent); }
+  .info-card.green { border-left-color:var(--success); }
+  .info-card h3 {
+    font-size:15px; text-transform:uppercase; letter-spacing:.5px;
+    margin-bottom:12px; color:var(--primary-dark);
+    display:flex; align-items:center; gap:8px;
+  }
+  .info-card.orange h3 { color:var(--accent); }
+  .info-card.green h3 { color:var(--success); }
+
+  .formula-big {
+    background:linear-gradient(135deg,#fff8e1,#ffecb3);
+    border:2px solid var(--accent-light);
+    border-radius:15px; padding:20px; text-align:center;
+    font-size:26px; font-weight:800; color:#e65100;
+    font-family:'Courier New',monospace;
+  }
+  .info-card ul { list-style:none; }
+  .info-card li {
+    padding:6px 0 6px 24px; position:relative; font-size:13.5px;
+  }
+  .info-card li::before {
+    content:'✓'; position:absolute; left:0;
+    color:var(--primary); font-weight:bold;
+  }
+
+  /* ===== SLIDERS ===== */
+  .slider-group { margin-bottom:16px; }
+  .slider-group label {
+    display:flex; justify-content:space-between; font-size:13px;
+    font-weight:600; color:var(--text); margin-bottom:6px;
+  }
+  .slider-group label span:last-child { color:var(--primary); font-weight:700; }
+  input[type=range] {
+    width:100%; height:6px; border-radius:3px;
+    background:#e0e0e0; outline:none; -webkit-appearance:none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance:none; width:20px; height:20px;
+    border-radius:50%; background:var(--primary);
+    cursor:pointer; box-shadow:0 2px 6px rgba(69,39,160,0.4);
+    transition:transform .2s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { transform:scale(1.15); }
+
+  /* ===== RESULT DISPLAY ===== */
+  .result-box {
+    background:linear-gradient(135deg,#ede7f6,#d1c4e9);
+    border-radius:12px; padding:16px; text-align:center;
+    border:2px dashed var(--primary-light);
+  }
+  .result-box .label { font-size:13px; color:var(--text-light); }
+  .result-box .value {
+    font-size:32px; font-weight:800; color:var(--primary-dark);
+    margin:6px 0;
+  }
+  .result-box .unit { font-size:14px; color:var(--primary); }
+
+  /* ===== COMPARISON TABLE ===== */
+  .compare {
+    margin-top:30px; background:var(--card); border-radius:20px;
+    padding:25px; box-shadow:var(--shadow-lg); overflow-x:auto;
+  }
+  .compare h2 {
+    text-align:center; margin-bottom:20px;
+    color:var(--primary-dark); font-size:22px;
+  }
+  table { width:100%; border-collapse:collapse; min-width:600px; }
+  th,td {
+    padding:14px 16px; text-align:left;
+    border-bottom:1px solid #e0e0e0; font-size:14px;
+  }
+  th {
+    background:linear-gradient(135deg,var(--primary-dark),var(--primary));
+    color:#fff; font-weight:600;
+  }
+  th:first-child { border-radius:10px 0 0 0; }
+  th:last-child { border-radius:0 10px 0 0; }
+  tr:nth-child(even) { background:#fafafa; }
+  tr:hover { background:#ede7f6; }
+  td:first-child { font-weight:600; color:var(--primary-dark); }
+
+  /* ===== QUIZ ===== */
+  .quiz-box {
+    background:var(--card); border-radius:20px; padding:30px;
+    box-shadow:var(--shadow-lg); max-width:750px; margin:0 auto;
+  }
+  .quiz-box h2 { text-align:center; color:var(--primary-dark); margin-bottom:25px; }
+  .question {
+    margin-bottom:25px; padding:20px;
+    background:var(--bg); border-radius:12px;
+  }
+  .question p { font-weight:600; margin-bottom:12px; }
+  .options { display:flex; flex-direction:column; gap:8px; }
+  .option {
+    padding:12px 16px; background:#fff;
+    border:2px solid #e0e0e0; border-radius:10px;
+    cursor:pointer; transition:all .2s; font-size:14px;
+  }
+  .option:hover { border-color:var(--primary-light); background:#ede7f6; }
+  .option.correct { border-color:var(--success); background:#c8e6c9; font-weight:600; }
+  .option.wrong { border-color:var(--danger); background:#ffebee; }
+
+  /* ===== FOOTER ===== */
+  footer {
+    text-align:center; padding:30px 20px;
+    background:var(--primary-dark); color:rgba(255,255,255,0.85);
+    font-size:13px; margin-top:40px;
+  }
+  footer .author {
+    display:block; margin-top:8px; font-size:12px;
+    font-style:italic; opacity:0.7;
+  }
+
+  .hint-text {
+    font-size:12px; color:var(--text-light); font-style:italic;
+    text-align:center; margin-top:8px;
+  }
+
+  /* ===== SPEED COMPARISON CARDS ===== */
+  .speed-grid {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+    gap:18px; margin-top:20px;
+  }
+  .speed-card {
+    background:var(--card); border-radius:15px; padding:20px;
+    text-align:center; box-shadow:var(--shadow);
+    border-top:5px solid var(--primary);
+    transition:transform .3s;
+  }
+  .speed-card:hover { transform:translateY(-5px); }
+  .speed-card .icon { font-size:36px; }
+  .speed-card h4 { margin:8px 0; color:var(--primary-dark); font-size:15px; }
+  .speed-card .value { font-size:20px; font-weight:800; color:var(--accent); }
+  .speed-card .unit { font-size:12px; color:var(--text-light); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🚀 Tốc độ chuyển động</h1>
+  <p>Chương trình Vật lý 8 — Bài 8: Tốc độ chuyển động</p>
+  <span class="badge">📚 Đồ dùng dạy học số</span>
+  <span class="author">Sản phẩm của GV: Trần Phương Đông</span>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab(event,'khaip')">📖 Khái niệm</button>
+  <button class="tab-btn" onclick="switchTab(event,'congthuc')">🧮 Công thức</button>
+  <button class="tab-btn" onclick="switchTab(event,'thucnghiem')">🔬 Thí nghiệm</button>
+  <button class="tab-btn" onclick="switchTab(event,'bang')">📊 Bảng tốc độ</button>
+  <button class="tab-btn" onclick="switchTab(event,'lienhe')">🌍 Đời sống</button>
+  <button class="tab-btn" onclick="switchTab(event,'quiz')">📝 Kiểm tra</button>
+</div>
+
+<!-- ========== KHÁI NIỆM ========== -->
+<div class="tab-content active" id="khaip">
+  <div class="simulation">
+    <div class="canvas-box">
+      <h2>🔍 So sánh chuyển động nhanh - chậm</h2>
+      <div class="scene" id="scene-1">
+        <div class="road"></div>
+        <!-- Vạch xuất phát và đích -->
+        <div class="marker" style="left:5%;"><span class="marker-label">Xuất phát</span></div>
+        <div class="marker" style="left:95%;"><span class="marker-label">Đích</span></div>
+        <!-- 3 xe -->
+        <div class="car" id="car-1" style="left:5%;">
+          <div class="car-label">Xe A (nhanh)</div>
+        </div>
+        <div class="car blue" id="car-2" style="left:5%;">
+          <div class="car-label">Xe B (vừa)</div>
+        </div>
+        <div class="car green" id="car-3" style="left:5%;">
+          <div class="car-label">Xe C (chậm)</div>
+        </div>
+        <div style="position:absolute;top:15px;left:15px;background:rgba(255,255,255,0.95);padding:10px 15px;border-radius:10px;font-size:13px;max-width:320px;">
+          <strong>Nhận xét:</strong> Cùng quãng đường, xe nào đến đích trước thì chuyển động nhanh hơn → <strong>tốc độ</strong> lớn hơn.
+        </div>
+      </div>
+      <div class="controls">
+        <button class="ctrl-btn play" onclick="startRace()">▶️ Bắt đầu đua</button>
+        <button class="ctrl-btn reset" onclick="resetRace()">🔄 Đặt lại</button>
+      </div>
+    </div>
+
+    <div class="side-panel">
+      <div class="info-card">
+        <h3>📌 Định nghĩa</h3>
+        <p style="font-size:14px;">
+          <strong>Tốc độ</strong> là đại lượng cho biết mức độ nhanh hay chậm của chuyển động, được xác định bằng quãng đường đi được trong một đơn vị thời gian.
+        </p>
+        <p style="font-size:14px;margin-top:10px;">
+          Đơn vị thường dùng: <strong>m/s</strong> hoặc <strong>km/h</strong>.
+        </p>
+      </div>
+      <div class="info-card orange">
+        <h3>💡 Ví dụ thực tế</h3>
+        <ul>
+          <li>Xe máy chạy nhanh hơn xe đạp</li>
+          <li>Ánh sáng truyền nhanh hơn âm thanh</li>
+          <li>Vận động viên chạy nước rút</li>
+          <li>Tốc độ gió, tốc độ dòng nước</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="compare">
+    <h2>🔬 Các đại lượng liên quan</h2>
+    <table>
+      <tr><th>Đại lượng</th><th>Ký hiệu</th><th>Đơn vị</th><th>Ý nghĩa</th></tr>
+      <tr><td>Quãng đường</td><td>s</td><td>mét (m)</td><td>Độ dài vật đã đi</td></tr>
+      <tr><td>Thời gian</td><td>t</td><td>giây (s)</td><td>Thời gian chuyển động</td></tr>
+      <tr><td>Tốc độ</td><td>v</td><td>m/s hoặc km/h</td><td>v = s/t</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ========== CÔNG THỨC ========== -->
+<div class="tab-content" id="congthuc">
+  <div class="simulation">
+    <div class="canvas-box">
+      <h2>🧮 Máy tính tốc độ tương tác</h2>
+      <div class="scene" id="scene-2" style="height:380px;">
+        <div class="road"></div>
+        <div class="marker" style="left:5%;"><span class="marker-label">0 m</span></div>
+        <div class="marker" style="left:95%;" id="finish-marker"><span class="marker-label" id="finish-label">100 m</span></div>
+        <div class="car" id="calc-car" style="left:5%;">
+          <div class="car-label" id="calc-car-label">v = ?</div>
+        </div>
+        <div style="position:absolute;top:15px;left:15px;background:rgba(255,255,255,0.95);padding:10px 15px;border-radius:10px;font-size:13px;">
+          Kéo thanh trượt để thay đổi s và t
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:15px;">
+        <div class="slider-group">
+          <label>Quãng đường s <span id="val-s">100 m</span></label>
+          <input type="range" id="inp-s" min="10" max="500" step="10" value="100" oninput="updateSpeed()">
+        </div>
+        <div class="slider-group">
+          <label>Thời gian t <span id="val-t">20 s</span></label>
+          <input type="range" id="inp-t" min="1" max="60" step="1" value="20" oninput="updateSpeed()">
+        </div>
+      </div>
+
+      <div class="result-box" style="margin-top:15px;">
+        <div class="label">Tốc độ chuyển động</div>
+        <div class="value" id="result-v">5.0</div>
+        <div class="unit">m/s</div>
+      </div>
+      <p class="hint-text">💡 v = s / t. Kéo thanh trượt để xem tốc độ thay đổi</p>
+    </div>
+
+    <div class="side-panel">
+      <div class="info-card">
+        <h3>📐 Công thức</h3>
+        <div class="formula-big">v = s / t</div>
+        <ul style="margin-top:15px;">
+          <li><strong>v</strong>: tốc độ (m/s)</li>
+          <li><strong>s</strong>: quãng đường (m)</li>
+          <li><strong>t</strong>: thời gian (s)</li>
+        </ul>
+        <div style="margin-top:15px;padding:12px;background:#fff8e1;border-radius:10px;font-size:13px;">
+          <strong>Suy ra:</strong><br>
+          s = v × t &nbsp;|&nbsp; t = s / v
+        </div>
+      </div>
+      <div class="info-card orange">
+        <h3>⚙️ Đổi đơn vị</h3>
+        <ul>
+          <li>1 m/s = 3.6 km/h</li>
+          <li>1 km/h = 1/3.6 m/s ≈ 0.278 m/s</li>
+          <li>1 km = 1000 m</li>
+          <li>1 h = 3600 s</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="compare">
+    <h2>📝 Ví dụ minh họa</h2>
+    <div style="padding:20px;background:#f5f9ff;border-radius:12px;margin-top:15px;font-size:14px;line-height:1.9;">
+      <p><strong>Bài toán:</strong> Một ô tô đi được quãng đường 120 km trong 2 giờ. Tính tốc độ của ô tô ra km/h và m/s?</p>
+      <p style="margin-top:10px;"><strong>Giải:</strong></p>
+      <p>• Tốc độ: v = s/t = 120/2 = <strong style="color:var(--accent);">60 km/h</strong></p>
+      <p>• Đổi: 60 km/h = 60/3.6 ≈ <strong style="color:var(--accent);">16.67 m/s</strong></p>
+    </div>
+  </div>
+</div>
+
+<!-- ========== THÍ NGHIỆM ========== -->
+<div class="tab-content" id="thucnghiem">
+  <div class="simulation">
+    <div class="canvas-box">
+      <h2>🔬 Thí nghiệm: Đo tốc độ chuyển động</h2>
+      <div class="scene" id="scene-3" style="height:420px;">
+        <div class="road"></div>
+        <div class="marker" style="left:5%;"><span class="marker-label">0 m</span></div>
+        <div class="marker" style="left:35%;"><span class="marker-label">10 m</span></div>
+        <div class="marker" style="left:65%;"><span class="marker-label">20 m</span></div>
+        <div class="marker" style="left:95%;"><span class="marker-label">30 m</span></div>
+        <div class="car" id="exp-car" style="left:5%;">
+          <div class="car-label">Xe thí nghiệm</div>
+        </div>
+        <div id="timer-display" style="position:absolute;top:15px;right:15px;background:rgba(255,255,255,0.95);padding:10px 20px;border-radius:10px;font-size:18px;font-weight:800;color:var(--primary-dark);">⏱ 0.0 s</div>
+        <div id="exp-note" style="position:absolute;bottom:15px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,0.95);padding:10px 20px;border-radius:12px;font-size:13px;font-weight:600;color:var(--primary-dark);max-width:80%;text-align:center;"></div>
+      </div>
+      <div class="controls">
+        <button class="ctrl-btn play" onclick="runExperiment()">▶️ Chạy thí nghiệm</button>
+        <button class="ctrl-btn reset" onclick="resetExperiment()">🔄 Đặt lại</button>
+      </div>
+    </div>
+
+    <div class="side-panel">
+      <div class="info-card">
+        <h3>🎯 Mục đích</h3>
+        <ul>
+          <li>Đo quãng đường và thời gian</li>
+          <li>Tính tốc độ theo công thức v = s/t</li>
+          <li>So sánh tốc độ các chặng</li>
+        </ul>
+      </div>
+      <div class="info-card green">
+        <h3>📊 Kết luận</h3>
+        <ul>
+          <li>Dùng thước đo quãng đường s</li>
+          <li>Dùng đồng hồ đo thời gian t</li>
+          <li>Tính v = s/t → m/s</li>
+          <li>Đổi ra km/h nếu cần</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="compare">
+    <h2>💡 Dụng cụ thí nghiệm</h2>
+    <table>
+      <tr><th>Dụng cụ</th><th>Đo đại lượng</th><th>Đơn vị</th></tr>
+      <tr><td>Thước dây / thước mét</td><td>Quãng đường s</td><td>m / cm</td></tr>
+      <tr><td>Đồng hồ bấm giây</td><td>Thời gian t</td><td>s</td></tr>
+      <tr><td>Máy tính</td><td>Tính v = s/t</td><td>m/s</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ========== BẢNG TỐC ĐỘ ========== -->
+<div class="tab-content" id="bang">
+  <div class="compare" style="margin-top:0;">
+    <h2>📊 Tốc độ của một số chuyển động thường gặp</h2>
+    <div class="speed-grid">
+      <div class="speed-card" style="border-top-color:#8d6e63;">
+        <div class="icon">🚶</div>
+        <h4>Người đi bộ</h4>
+        <div class="value">1.5</div>
+        <div class="unit">m/s (~5.4 km/h)</div>
+      </div>
+      <div class="speed-card" style="border-top-color:#ef5350;">
+        <div class="icon">🚴</div>
+        <h4>Xe đạp</h4>
+        <div class="value">5</div>
+        <div class="unit">m/s (~18 km/h)</div>
+      </div>
+      <div class="speed-card" style="border-top-color:#ff8f00;">
+        <div class="icon">🏃</div>
+        <h4>Vận động viên</h4>
+        <div class="value">10</div>
+        <div class="unit">m/s (~36 km/h)</div>
+      </div>
+      <div class="speed-card" style="border-top-color:#42a5f5;">
+        <div class="icon">🚗</div>
+        <h4>Ô tô</h4>
+        <div class="value">60</div>
+        <div class="unit">km/h (~16.7 m/s)</div>
+      </div>
+      <div class="speed-card" style="border-top-color:#26c6da;">
+        <div class="icon">🚄</div>
+        <h4>Tàu cao tốc</h4>
+        <div class="value">300</div>
+        <div class="unit">km/h (~83.3 m/s)</div>
+      </div>
+      <div class="speed-card" style="border-top-color:#7e57c2;">
+        <div class="icon">✈️</div>
+        <h4>Máy bay</h4>
+        <div class="value">900</div>
+        <div class="unit">km/h (~250 m/s)</div>
+      </div>
+      <div class="speed-card" style="border-top-color:#c62828;">
+        <div class="icon">🔊</div>
+        <h4>Âm thanh (trong không khí)</h4>
+        <div class="value">340</div>
+        <div class="unit">m/s</div>
+      </div>
+      <div class="speed-card" style="border-top-color:#ffca28;">
+        <div class="icon">💡</div>
+        <h4>Ánh sáng</h4>
+        <div class="value">300 000</div>
+        <div class="unit">km/s</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== ĐỜI SỐNG ========== -->
+<div class="tab-content" id="lienhe">
+  <div class="compare" style="margin-top:0;">
+    <h2>🌍 Ứng dụng của tốc độ trong đời sống</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;padding:10px 0;">
+      <div style="background:linear-gradient(135deg,#ede7f6,#d1c4e9);padding:20px;border-radius:15px;text-align:center;">
+        <div style="font-size:40px;">🚦</div>
+        <h3 style="color:var(--primary-dark);margin:10px 0;">Biển báo giao thông</h3>
+        <p style="font-size:13px;">Giới hạn tốc độ giúp đảm bảo an toàn, giảm tai nạn</p>
+      </div>
+      <div style="background:linear-gradient(135deg,#fff8e1,#ffecb3);padding:20px;border-radius:15px;text-align:center;">
+        <div style="font-size:40px;">⏱️</div>
+        <h3 style="color:var(--accent);margin:10px 0;">Đồng hồ tốc độ</h3>
+        <p style="font-size:13px;">Trên xe máy, ô tô hiển thị tốc độ tức thời của xe</p>
+      </div>
+      <div style="background:linear-gradient(135deg,#e8f5e9,#c8e6c9);padding:20px;border-radius:15px;text-align:center;">
+        <div style="font-size:40px;">🏅</div>
+        <h3 style="color:var(--success);margin:10px 0;">Thể thao</h3>
+        <p style="font-size:13px;">Đo tốc độ chạy, bơi, đua xe để đánh giá thành tích</p>
+      </div>
+      <div style="background:linear-gradient(135deg,#fce4ec,#f8bbd0);padding:20px;border-radius:15px;text-align:center;">
+        <div style="font-size:40px;">🌪️</div>
+        <h3 style="color:#c2185b;margin:10px 0;">Dự báo thời tiết</h3>
+        <p style="font-size:13px;">Tốc độ gió, tốc độ bão ảnh hưởng đến dự báo</p>
+      </div>
+      <div style="background:linear-gradient(135deg,#e0f7fa,#b2ebf2);padding:20px;border-radius:15px;text-align:center;">
+        <div style="font-size:40px;">📡</div>
+        <h3 style="color:#00838f;margin:10px 0;">Truyền thông</h3>
+        <p style="font-size:13px;">Tốc độ truyền sóng, tốc độ internet (Mbps)</p>
+      </div>
+      <div style="background:linear-gradient(135deg,#e0f2f1,#b2dfdb);padding:20px;border-radius:15px;text-align:center;">
+        <div style="font-size:40px;">🚑</div>
+        <h3 style="color:#00695c;margin:10px 0;">Cấp cứu</h3>
+        <p style="font-size:13px;">Xe cứu thương cần tốc độ cao để kịp thời cứu người</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== QUIZ ========== -->
+<div class="tab-content" id="quiz">
+  <div class="quiz-box">
+    <h2>📝 Kiểm tra kiến thức</h2>
+
+    <div class="question">
+      <p>1. Tốc độ là gì?</p>
+      <div class="options">
+        <div class="option" onclick="checkAnswer(this,false)">A. Quãng đường vật đi được</div>
+        <div class="option" onclick="checkAnswer(this,true)">B. Mức độ nhanh chậm của chuyển động, tính bằng quãng đường đi trong một đơn vị thời gian</div>
+        <div class="option" onclick="checkAnswer(this,false)">C. Thời gian vật chuyển động</div>
+        <div class="option" onclick="checkAnswer(this,false)">D. Khối lượng của vật</div>
+      </div>
+    </div>
+
+    <div class="question">
+      <p>2. Công thức tính tốc độ là:</p>
+      <div class="options">
+        <div class="option" onclick="checkAnswer(this,true)">A. v = s / t</div>
+        <div class="option" onclick="checkAnswer(this,false)">B. v = t / s</div>
+        <div class="option" onclick="checkAnswer(this,false)">C. v = s × t</div>
+        <div class="option" onclick="checkAnswer(this,false)">D. v = s + t</div>
+      </div>
+    </div>
+
+    <div class="question">
+      <p>3. Đơn vị hợp pháp của tốc độ là:</p>
+      <div class="options">
+        <div class="option" onclick="checkAnswer(this,false)">A. m</div>
+        <div class="option" onclick="checkAnswer(this,false)">B. s</div>
+        <div class="option" onclick="checkAnswer(this,true)">C. m/s</div>
+        <div class="option" onclick="checkAnswer(this,false)">D. kg</div>
+      </div>
+    </div>
+
+    <div class="question">
+      <p>4. 1 m/s bằng bao nhiêu km/h?</p>
+      <div class="options">
+        <div class="option" onclick="checkAnswer(this,false)">A. 1 km/h</div>
+        <div class="option" onclick="checkAnswer(this,true)">B. 3.6 km/h</div>
+        <div class="option" onclick="checkAnswer(this,false)">C. 0.36 km/h</div>
+        <div class="option" onclick="checkAnswer(this,false)">D. 10 km/h</div>
+      </div>
+    </div>
+
+    <div class="question">
+      <p>5. Một xe đi 150 m trong 30 s. Tốc độ của xe là:</p>
+      <div class="options">
+        <div class="option" onclick="checkAnswer(this,false)">A. 3 m/s</div>
+        <div class="option" onclick="checkAnswer(this,true)">B. 5 m/s</div>
+        <div class="option" onclick="checkAnswer(this,false)">C. 10 m/s</div>
+        <div class="option" onclick="checkAnswer(this,false)">D. 15 m/s</div>
+      </div>
+    </div>
+
+    <div class="question">
+      <p>6. Nếu biết v và t, quãng đường s được tính bằng:</p>
+      <div class="options">
+        <div class="option" onclick="checkAnswer(this,true)">A. s = v × t</div>
+        <div class="option" onclick="checkAnswer(this,false)">B. s = v / t</div>
+        <div class="option" onclick="checkAnswer(this,false)">C. s = t / v</div>
+        <div class="option" onclick="checkAnswer(this,false)">D. s = v + t</div>
+      </div>
+    </div>
+
+    <div style="text-align:center;margin-top:20px;">
+      <div id="score" style="font-size:18px;font-weight:bold;color:var(--primary-dark);margin-bottom:15px;"></div>
+      <button class="ctrl-btn play" onclick="resetQuiz()" style="margin:0 auto;">🔄 Làm lại</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>🚀 Tốc độ chuyển động — Vật lý 8</p>
+  <p style="margin-top:5px;font-size:11px;opacity:0.7;">Đồ dùng dạy học số tương tác</p>
+  <span class="author">Sản phẩm của GV: Trần Phương Đông</span>
+</footer>
+
+<script>
+  // ===== CHUYỂN TAB =====
+  function switchTab(evt, tabName) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabName).classList.add('active');
+    evt.currentTarget.classList.add('active');
+  }
+
+  // ===== TAB 1: ĐUA XE =====
+  let raceAnim = null;
+  function startRace() {
+    resetRace();
+    const car1 = document.getElementById('car-1');
+    const car2 = document.getElementById('car-2');
+    const car3 = document.getElementById('car-3');
+    let pos1 = 5, pos2 = 5, pos3 = 5;
+    const speeds = [0.35, 0.22, 0.12]; // tốc độ mỗi xe (% mỗi frame)
+    raceAnim = setInterval(() => {
+      pos1 += speeds[0]; pos2 += speeds[1]; pos3 += speeds[2];
+      if (pos1 >= 95) pos1 = 95;
+      if (pos2 >= 95) pos2 = 95;
+      if (pos3 >= 95) pos3 = 95;
+      car1.style.left = pos1 + '%';
+      car2.style.left = pos2 + '%';
+      car3.style.left = pos3 + '%';
+      if (pos1 >= 95 && pos2 >= 95 && pos3 >= 95) clearInterval(raceAnim);
+    }, 50);
+  }
+  function resetRace() {
+    if (raceAnim) clearInterval(raceAnim);
+    raceAnim = null;
+    document.getElementById('car-1').style.left = '5%';
+    document.getElementById('car-2').style.left = '5%';
+    document.getElementById('car-3').style.left = '5%';
+  }
+
+  // ===== TAB 2: MÁY TÍNH =====
+  function updateSpeed() {
+    const s = parseFloat(document.getElementById('inp-s').value);
+    const t = parseFloat(document.getElementById('inp-t').value);
+    const v = s / t;
+
+    document.getElementById('val-s').textContent = s + ' m';
+    document.getElementById('val-t').textContent = t + ' s';
+    document.getElementById('result-v').textContent = v.toFixed(1);
+
+    // Cập nhật vị trí đích theo s
+    const maxS = 500;
+    const finishPercent = 5 + (s / maxS) * 90;
+    document.getElementById('finish-marker').style.left = finishPercent + '%';
+    document.getElementById('finish-label').textContent = s + ' m';
+
+    // Cập nhật label xe
+    document.getElementById('calc-car-label').textContent = 'v = ' + v.toFixed(1) + ' m/s';
+    document.getElementById('calc-car').style.left = '5%';
+  }
+
+  // ===== TAB 3: THÍ NGHIỆM =====
+  let expAnim = null;
+  function runExperiment() {
+    resetExperiment();
+    const car = document.getElementById('exp-car');
+    const timer = document.getElementById('timer-display');
+    const note = document.getElementById('exp-note');
+    let pos = 5;
+    let time = 0;
+    note.textContent = '⏳ Đang đo...';
+    note.style.color = '#4527a0';
+
+    expAnim = setInterval(() => {
+      pos += 0.5;
+      time += 0.1;
+      car.style.left = pos + '%';
+      timer.textContent = '⏱ ' + time.toFixed(1) + ' s';
+
+      if (pos >= 95) {
+        clearInterval(expAnim);
+        const s = 30;
+        const v = s / time;
+        note.textContent = `✅ Xe đi 30 m trong ${time.toFixed(1)} s → v = ${v.toFixed(2)} m/s`;
+        note.style.color = '#2e7d32';
+      }
+    }, 50);
+  }
+  function resetExperiment() {
+    if (expAnim) clearInterval(expAnim);
+    expAnim = null;
+    document.getElementById('exp-car').style.left = '5%';
+    document.getElementById('timer-display').textContent = '⏱ 0.0 s';
+    document.getElementById('exp-note').textContent = '';
+  }
+
+  // ===== QUIZ =====
+  let correctCount = 0;
+  let answered = 0;
+  function checkAnswer(el, isCorrect) {
+    if (el.parentElement.dataset.done) return;
+    if (isCorrect) {
+      el.classList.add('correct');
+      correctCount++;
+    } else {
+      el.classList.add('wrong');
+      const correct = el.parentElement.querySelector('.option[onclick*="true"]');
+      if (correct) correct.classList.add('correct');
+    }
+    el.parentElement.dataset.done = '1';
+    answered++;
+    if (answered === document.querySelectorAll('.question').length) {
+      document.getElementById('score').textContent =
+        `🎯 Kết quả: ${correctCount}/${document.querySelectorAll('.question').length} câu đúng`;
+    }
+  }
+  function resetQuiz() {
+    correctCount = 0;
+    answered = 0;
+    document.querySelectorAll('.option').forEach(o => {
+      o.classList.remove('correct','wrong');
+      delete o.parentElement.dataset.done;
+    });
+    document.getElementById('score').textContent = '';
+  }
+
+  updateSpeed();
+</script>
+
+</body>
+</html>
